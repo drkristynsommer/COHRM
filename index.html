@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do children imitate robots in the same way they imitate humans? The COHRM study</title>
+<meta name="description" content="The COHRM study examined whether young children imitate a humanoid robot in the same way they imitate a human. Findings, interpretation, and the open data and code to reproduce every analysis.">
+<link rel="icon" href="assets/lsl-icon-only-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #009284; --teal-deep: #006F7A; --teal-light: #4DC8BA; --teal-tint: #E1F3F5;
+    --yellow: #EFBD24; --yellow-deep: #C88B00; --yellow-tint: #FDF6DE;
+    --ink: #11171B; --ink-soft: #33393E; --ink-mute: #5E6468;
+    --paper: #F4F3EF; --bg: #FCFBF8; --white: #FFFFFF; --rule: #DCDAD3;
+    --display: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+    --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --wrap: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.65; }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: var(--teal-deep); text-underline-offset: 3px; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--yellow-deep); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 16px; top: 16px; background: var(--white); padding: 8px 12px; z-index: 10; }
+
+  h1, h2, h3 { font-family: var(--display); color: var(--ink); letter-spacing: -0.015em; margin: 0; }
+  h1 { font-weight: 900; font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.08; }
+  h2 { font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.12; }
+  h3 { font-weight: 800; font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.2; }
+  p { margin: 0 0 1rem; max-width: 68ch; }
+  .lede { font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.55; color: var(--ink-soft); }
+  .small { font-size: 0.9rem; color: var(--ink-mute); }
+
+  /* peer review banner */
+  .review { background: var(--teal-deep); color: #FFFFFF; font-size: 1rem; line-height: 1.5; }
+  .review .wrap { padding-top: 12px; padding-bottom: 12px; }
+  .review p { margin: 0; max-width: none; text-align: center; }
+  .review a { color: #FFFFFF; }
+  .review a:hover { color: #FFFFFF; text-decoration-thickness: 3px; }
+
+  /* top bar */
+  .top { background: var(--white); border-bottom: 5px solid var(--yellow); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+  .top img { height: 72px; width: auto; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: var(--display); font-weight: 700; font-size: 0.95rem; }
+  .top nav a { color: var(--ink); text-decoration: none; padding: 6px 0; border-bottom: 3px solid transparent; }
+  .top nav a:hover { border-bottom-color: var(--yellow); }
+
+  /* hero */
+  .hero { padding: clamp(40px, 7vw, 88px) 0 clamp(40px, 6vw, 72px); background: var(--yellow-tint); border-bottom: 1px solid var(--yellow); }
+  .hero .wrap { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .hero h1 { color: var(--ink); }
+  .hero .lede { margin-top: 1.4rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.8rem; }
+  .btn { font-family: var(--display); font-weight: 700; font-size: 1rem; text-decoration: none; padding: 0.8rem 1.3rem; border-radius: 999px; border: 2px solid var(--teal); color: var(--ink); background: var(--white); cursor: pointer; }
+  .btn:hover { background: var(--teal-tint); color: var(--ink); }
+  .btn.primary { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+  .btn.primary:hover { background: var(--yellow-deep); border-color: var(--yellow-deep); color: var(--ink); }
+  figure { margin: 0; }
+  .hero .wrap > *, .finding > *, .two > *, ol.steps > li { min-width: 0; }
+  .plate { background: var(--white); border: 1px solid var(--rule); border-radius: 14px; padding: clamp(10px, 1.6vw, 18px); }
+  figcaption { font-size: 0.9rem; color: var(--ink-mute); margin-top: 0.7rem; max-width: 60ch; }
+  .byline { margin-top: 2rem; font-size: 0.95rem; color: var(--ink-soft); }
+
+  section { padding: clamp(48px, 7vw, 96px) 0; }
+  section.band { background: var(--white); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  section.tint { background: var(--teal-tint); border-top: 1px solid #BFE3E7; border-bottom: 1px solid #BFE3E7; }
+  .head { margin-bottom: clamp(24px, 4vw, 44px); }
+  .head p { margin-top: 0.9rem; }
+  .head h2::before { content: ""; display: block; width: 64px; height: 7px; border-radius: 4px; background: var(--yellow); margin-bottom: 16px; }
+
+  /* findings */
+  .finding { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 4vw, 44px) 0; border-top: 1px solid var(--rule); }
+  .finding:first-of-type { border-top: 0; padding-top: 0; }
+  .finding.flip .words { order: 2; }
+  .finding h3 { margin-bottom: 0.8rem; }
+  .stat { font-size: 0.92rem; color: var(--ink-soft); background: var(--paper); border-left: 5px solid var(--yellow); padding: 0.7rem 0.9rem; border-radius: 0 8px 8px 0; margin-top: 1rem; max-width: 62ch; }
+  .caveat { background: var(--yellow-tint); border: 1px solid var(--yellow); border-radius: 14px; padding: 1.2rem 1.4rem; margin-top: clamp(24px, 4vw, 40px); }
+  .caveat p { margin: 0; max-width: 80ch; }
+
+  /* study */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+  dl.glance { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1.2rem; margin: 1.5rem 0 0; }
+  dl.glance dt { font-family: var(--display); font-weight: 900; font-size: 1.25rem; color: var(--teal); }
+  dl.glance dd { margin: 0; }
+
+  /* recipe */
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  ol.steps li { counter-increment: step; background: var(--white); border-radius: 14px; padding: 1.4rem 1.4rem 1.2rem; border: 1px solid var(--rule); }
+  ol.steps li::before { content: counter(step); font-family: var(--display); font-weight: 900; font-size: 1.5rem; line-height: 1; color: var(--ink); background: var(--yellow); width: 2.6rem; height: 2.6rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.9rem; }
+  ol.steps h3 { font-size: 1.15rem; margin-bottom: 0.5rem; }
+  ol.steps p { font-size: 0.97rem; margin-bottom: 0.6rem; }
+  .code { display: flex; align-items: stretch; gap: 0; margin-top: 0.8rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--teal-deep); }
+  .code code { flex: 1; background: var(--ink); color: #F4F3EF; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; padding: 0.7rem 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code button { font-family: var(--display); font-weight: 700; font-size: 0.85rem; border: 0; background: var(--teal-deep); color: var(--white); padding: 0 0.9rem; cursor: pointer; }
+  .code button:hover { background: var(--teal); }
+  details { background: var(--white); border: 1px solid var(--rule); border-radius: 14px; padding: 0.9rem 1.2rem; margin-top: 20px; }
+  details summary { font-family: var(--display); font-weight: 700; cursor: pointer; }
+  details[open] summary { margin-bottom: 0.8rem; }
+  details ul { margin: 0; padding-left: 1.2rem; }
+  details li { margin: 0.35rem 0; max-width: 80ch; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  thead th { font-family: var(--display); font-weight: 700; border-bottom: 2px solid var(--ink); }
+  td:first-child { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+  .badges li { background: var(--white); border: 1px solid var(--rule); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem; }
+  .badges b { font-family: var(--display); font-weight: 700; color: var(--teal-deep); }
+  .cite { background: var(--white); border: 1px solid var(--rule); border-left: 6px solid var(--teal); border-radius: 0 14px 14px 0; padding: 1.1rem 1.3rem; margin-top: 1.2rem; }
+  .cite p { margin: 0 0 0.8rem; max-width: 80ch; }
+  footer { background: var(--teal-deep); color: #FFFFFF; padding: 40px 0; font-size: 0.92rem; border-top: 6px solid var(--yellow); }
+  footer a { color: var(--yellow); }
+  footer p { max-width: 90ch; }
+
+  @media (max-width: 860px) {
+    .hero .wrap, .finding, .two { grid-template-columns: 1fr; }
+    .finding.flip .words { order: 0; }
+    ol.steps { grid-template-columns: 1fr; }
+    .top img { height: 56px; }
+    td:first-child { white-space: normal; word-break: break-word; }
+  }
+  h4 { font-family: var(--display); font-weight: 800; font-size: 1.05rem; margin: 0 0 0.6rem; }
+  .narrow { max-width: 860px; }
+  .wrap.narrow > * { max-width: 860px; }
+  .wrap > h3 { margin-bottom: 0.8rem; }
+  .narrow p { max-width: 72ch; }
+  ul.questions { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: 10px; }
+  ul.questions li { background: var(--yellow-tint); border-left: 5px solid var(--yellow); border-radius: 0 10px 10px 0; padding: 0.8rem 1rem; font-weight: 500; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 1.2rem; }
+  .three > *, .cards > * { min-width: 0; }
+  .col { background: var(--bg); border: 1px solid var(--rule); border-top: 6px solid var(--teal); border-radius: 12px; padding: 1.2rem 1.3rem; }
+  .col.uncertain { border-top-color: var(--yellow); }
+  .col.beyond { border-top-color: var(--ink-mute); }
+  .col ul { margin: 0; padding-left: 1.1rem; }
+  .col li { margin: 0.5rem 0; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .card { background: var(--white); border: 1px solid var(--rule); border-radius: 14px; padding: 1.4rem; }
+  .card h3 { font-size: 1.2rem; margin-bottom: 0.6rem; }
+  .card details { border: 0; padding: 0; margin: 0 0 0.9rem; background: transparent; }
+  .card details summary { font-size: 0.95rem; }
+  .card code, p code, li code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--paper); padding: 0.1rem 0.35rem; border-radius: 4px; overflow-wrap: anywhere; }
+  dl.team { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1.5rem; margin: 0; }
+  dl.team dt { font-family: var(--display); font-weight: 800; }
+  dl.team dd { margin: 0; color: var(--ink-soft); }
+  .top nav { font-size: 0.88rem; gap: 2px 16px; }
+  @media (max-width: 860px) { .three, .cards { grid-template-columns: 1fr; } dl.team { grid-template-columns: 1fr; gap: 0.1rem; } dl.team dd { margin-bottom: 0.7rem; } }
+  /* Colour scheme A: white page, teal as the single accent; charts carry the colour */
+  :root { --bg: #FFFFFF; --yellow-tint: #FFFFFF; --teal-tint: #F0F7F8; --paper: #F4F7F7; --rule: #E1E6E6; }
+  .hero { background: #FFFFFF; border-bottom: 1px solid var(--rule); }
+  .top { border-bottom: 1px solid var(--rule); }
+  .btn.primary { background: var(--teal-deep); border-color: var(--teal-deep); color: #FFFFFF; }
+  .btn.primary:hover { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+  .top nav a:hover { border-bottom-color: var(--teal); }
+  .head h2::before { background: var(--teal); }
+  ol.steps li::before { background: var(--teal-deep); color: #FFFFFF; }
+  .stat { border-left-color: var(--teal); }
+  ul.questions li { background: #F0F7F8; border-left-color: var(--teal); }
+  footer { border-top: 0; }
+  footer a { color: #FFFFFF; }
+  .col.uncertain { border-top-color: var(--ink-mute); }
+  .col.beyond { border-top-color: #C9CFCF; }
+  section.tint { border-color: #D5E7E9; }
+  /* file library */
+  .find { display: grid; gap: 14px; margin-bottom: 12px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills button { font: 700 0.92rem var(--display); color: var(--ink); background: var(--white); border: 2px solid var(--teal); border-radius: 999px; padding: 0.55rem 1rem; min-height: 44px; cursor: pointer; }
+  .pills button:hover { background: var(--teal-tint); }
+  .pills button[aria-pressed="true"] { background: var(--teal-deep); border-color: var(--teal-deep); color: #FFFFFF; }
+  .find label { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .find input { font: 400 1rem var(--body); padding: 0.6rem 0.9rem; min-height: 44px; width: min(340px, 100%); border: 1px solid var(--ink-mute); border-radius: 10px; }
+  .find p { margin: 0; }
+  .group { margin-top: clamp(28px, 4vw, 44px); }
+  .group h3 { margin-bottom: 1rem; }
+  ul.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+  .file { display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; min-width: 0; }
+  .thumb { display: block; border-bottom: 1px solid var(--rule); background: var(--teal-tint); }
+  .thumb img { width: 100%; height: auto; aspect-ratio: 640 / 420; object-fit: cover; }
+  .thumb:hover { opacity: 0.85; }
+  .tile { display: grid; place-items: center; aspect-ratio: 640 / 420; }
+  .tile svg { width: 76px; height: 76px; fill: none; stroke: var(--teal-deep); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .fb { padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; flex: 1; }
+  .fb h4 { line-height: 1.3; margin-bottom: 0.4rem; }
+  .fb p { font-size: 0.95rem; line-height: 1.5; margin-bottom: 0.9rem; }
+  .fb p.kind { font-size: 0.85rem; color: var(--ink-mute); margin-bottom: 0.3rem; }
+  .act { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .act a { font: 700 0.9rem/1 var(--display); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 2px solid var(--teal-deep); color: var(--teal-deep); }
+  .act a.go { background: var(--teal-deep); color: #FFFFFF; }
+  .act a:hover { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+  .all { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="review" role="note" aria-label="Peer review status">
+  <div class="wrap"><p><strong>This work is currently under its first round of peer review.</strong> The findings and wording may change. You can <a href="https://doi.org/10.31234/zevgn">read the preprint on PsyArXiv</a>.</p></div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a href="#main" aria-label="Little Scientist Lab: COHRM study home"><img src="assets/lsl-primary-horizontal-logo.png" alt="Little Scientist Lab, child development research"></a>
+    <nav aria-label="On this page">
+      <a href="#study">About the study</a>
+      <a href="#findings">Findings</a>
+      <a href="#implications">Implications</a>
+      <a href="#reproduce">Reproduce the research</a>
+      <a href="#files">Find a file</a>
+      <a href="#cite">Cite and reuse</a>
+      <a href="#team">Research team</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Do children imitate robots in the same way they imitate humans?</h1>
+      <p class="lede">Children learn about the world by watching and copying others. What happens when the one demonstrating is a robot?</p>
+      <p>In the Children's Overimitation of Human and Robotic Models (COHRM) study, we investigated whether young children imitate the actions of a humanoid robot in the same way they imitate the actions of a human. Our findings suggest that who children learn from may matter differently depending on what they are copying.</p>
+      <div class="actions">
+        <a class="btn primary" href="#findings">Explore the findings</a>
+        <a class="btn" href="#files">Find a file</a>
+        <a class="btn" href="#reproduce">Reproduce the analyses</a>
+      </div>
+      <p class="byline"><strong>Kristyn Sommer, Mark Nielsen, Sarah Poiner and David L. Neumann</strong><br>Griffith University and The University of Queensland</p>
+    </div>
+    <figure class="plate">
+      <img src="assets/Figure_7_demonstrator_effect_web.png" width="1600" height="889" alt="Bar chart of mean scores for children who observed a robot and children who observed a human, on three outcomes. Pole and tap scores are similar for the two groups. The functional imitation score is much higher for children who observed a human.">
+      <figcaption>Figure 7 from the manuscript: mean scores on the three behavioural outcomes by demonstrator. Blue is the robot condition and orange is the human condition.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section id="why" class="band">
+  <div class="wrap narrow">
+    <div class="head"><h2>Why do children copy others?</h2></div>
+    <p>Imitation is one of the ways children learn about the world. By observing others, children can discover how objects work, develop new skills and learn the social and cultural practices of the people around them.</p>
+    <p>Children do not copy only the actions they need to achieve a goal. They also frequently reproduce actions that are unnecessary for achieving it. Researchers call this <strong>overimitation</strong>.</p>
+    <p>Imagine showing a child how to open a box containing a toy. Before opening the box, you tap its lid several times. Tapping the lid is not needed to retrieve the toy, yet the child may reproduce the tapping anyway. An action can serve a social purpose without serving a functional one.</p>
+    <p>Overimitation raises questions about the relationship between causal understanding, social learning and imitation. As robots enter children's learning environments, they offer a way to examine these processes.</p>
+    <ul class="questions">
+      <li>Do children treat robots as sources of information in the same way they treat humans?</li>
+      <li>Does this depend on whether the actions they observe are necessary to achieve a goal?</li>
+      <li>Does understanding how an object works influence what children choose to copy?</li>
+    </ul>
+  </div>
+</section>
+
+<section id="study">
+  <div class="wrap">
+    <div class="head"><h2>How we investigated children's imitation</h2></div>
+    <div class="two">
+      <div>
+        <p>We examined how children aged three to six years imitated actions demonstrated by either a human or a NAO humanoid robot.</p>
+        <p>Children watched video demonstrations showing how to retrieve a toy from two puzzle boxes. Each demonstration included two types of action:</p>
+        <ul>
+          <li><strong>Causally relevant actions</strong> contributed to retrieving the toy: using a hammer-like tool to slide open a door on the front of the box and take out a figurine.</li>
+          <li><strong>Causally irrelevant actions</strong> were not necessary to retrieve the toy: using a pole to remove two dowels from the top of the box, then tapping inside the opening three times.</li>
+        </ul>
+        <p>We also varied how much children could see of the inner workings of the box. One box was transparent, so children could observe its internal mechanism. The other was opaque and concealed how it worked.</p>
+        <p>After watching each demonstration, children had an opportunity to retrieve the toy themselves. By examining which actions they reproduced, we investigated whether imitation varied with the identity of the demonstrator, the causal information available and the type of action demonstrated.</p>
+        <dl class="glance">
+          <dt>66</dt><dd>children aged 3 to 6 years in the analytic sample</dd>
+          <dt>2</dt><dd>demonstrator conditions: human or NAO robot</dd>
+          <dt>2</dt><dd>puzzle box conditions: opaque and transparent</dd>
+          <dt>3</dt><dd>behavioural outcomes</dd>
+        </dl>
+        <p class="small" style="margin-top:1rem">Each child observed one demonstrator type and completed both puzzle box conditions.</p>
+      </div>
+      <div>
+        <figure class="plate">
+          <img src="assets/Figure_1_participant_flow_web.png" width="1600" height="889" loading="lazy" alt="Participant flow chart. 100 children were recruited and 34 were excluded: 11 pilot participants, 8 who withdrew or declined, 7 equipment failures, 3 experimenter errors, 3 with missing data or recordings and 2 other. The analytic sample was 66: 35 in the robot condition and 31 in the human condition.">
+          <figcaption>Figure 1 from the manuscript. Of 100 children recruited, 34 were not included in the analysis: 11 took part in piloting, 8 withdrew or declined, 7 sessions had equipment failures, 3 had experimenter errors, 3 had missing data or recordings, and 2 were excluded for other reasons.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <ul class="badges" aria-label="Study record">
+      <li><b>Registered</b> <a href="https://doi.org/10.17605/OSF.IO/9MC3G">OSF 9MC3G</a></li>
+      <li><b>Ethics</b> Griffith University HREC, GU 2022/163</li>
+      <li><b>Status</b> <a href="https://doi.org/10.31234/zevgn">Preprint on PsyArXiv</a>. Under its first round of peer review</li>
+    </ul>
+  </div>
+</section>
+
+<section id="findings" class="band">
+  <div class="wrap">
+    <div class="head"><h2>What we found</h2></div>
+
+    <div class="finding">
+      <div class="words">
+        <h3>Children were more likely to imitate goal-directed actions demonstrated by a human</h3>
+        <p>For the actions that helped retrieve the toy, children were more likely to reproduce what a human demonstrated than what a robot demonstrated.</p>
+        <p>Each goal-directed action (opening the box, retrieving the toy) was scored 0 if the child did not complete it, 1 if they completed it partly by hand, and 2 if they completed it with a tool. After observing a human, children completed 47 percent of these actions with a tool and did not complete 43 percent. After observing the robot, they completed 11 percent with a tool and did not complete 81 percent.</p>
+        <p>This suggests that children may be selective in how they imitate goal-directed actions, depending on who demonstrates them. A score of zero means the action was not completed, so this outcome reflects both whether children carried out the goal-directed actions and whether they used a tool to do so.</p>
+        <p class="stat"><strong>For researchers.</strong> Cumulative link mixed model with a random intercept for participant; the full specification is in the analysis notebook. Demonstrator effect on functional imitation, human relative to robot: <i>B</i> = 3.89, <i>SE</i> = 0.93, OR = 49.09, 95% CI [7.87, 306.24]. The odds ratio is a cumulative odds ratio from an ordinal model and is not a ratio of the percentages above. Full estimates are in Tables 3 to 7 of the analysis notebook.</p>
+      </div>
+      <figure class="plate">
+        <img src="assets/Figure_5_functional_distribution_web.png" width="1600" height="978" loading="lazy" alt="Stacked bars of functional imitation responses by demonstrator and box opacity. In the robot condition, 9 percent of actions with the opaque box and 14 percent with the transparent box were completed with a tool. In the human condition, 42 percent and 52 percent were.">
+        <figcaption>Figure 5 from the manuscript: distribution of functional imitation scores. The percentages in the text are descriptive and are calculated from the public dataset.</figcaption>
+      </figure>
+    </div>
+
+    <div class="finding flip">
+      <div class="words">
+        <h3>Children reproduced unnecessary actions demonstrated by both humans and robots</h3>
+        <p>Children frequently reproduced actions that were not necessary to retrieve the toy, whether a human or a robot demonstrated them. Removing the dowels from the top of the box did not contribute to opening the door or retrieving the toy. Children removed both dowels with a tool in 87 percent of trials after observing a human and 77 percent after observing the robot.</p>
+        <p>We did not find statistically reliable evidence that children's reproduction of these actions differed between the two demonstrator conditions.</p>
+        <p>Children's tendency to reproduce causally irrelevant actions was therefore not limited to demonstrations by another human. Whether children reproduce these actions for the same underlying reasons when observing humans and robots remains an open question. The same observable behaviour does not necessarily reflect the same cognitive or social process.</p>
+      </div>
+      <figure class="plate">
+        <img src="assets/Figure_3_poles_distribution_web.png" width="1600" height="1000" loading="lazy" alt="Stacked bars of pole imitation responses by demonstrator and box opacity. In every condition, most children removed both dowels with a tool: 69 percent for the robot with the opaque box, 86 percent for the robot with the transparent box, and 87 percent for the human with either box.">
+        <figcaption>Figure 3 from the manuscript: distribution of pole imitation responses by demonstrator and box opacity.</figcaption>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <div class="words">
+        <h3>We found no clear evidence that causal transparency changed the effect of demonstrator type</h3>
+        <p>Previous research suggested that differences in children's imitation of humans and robots might depend on how much children can see and understand about the task. We examined this by comparing imitation across the opaque and transparent boxes.</p>
+        <p>Our results did not provide clear evidence that the difference between children's imitation of humans and robots depended on whether the internal mechanism of the box was visible.</p>
+        <p>The absence of statistically reliable evidence for this interaction does not establish that causal transparency has no influence on children's imitation. Further research is needed to determine how access to causal information shapes children's imitation of human and robotic demonstrators.</p>
+        <p class="stat"><strong>For researchers.</strong> The registered Demonstrator &times; Opacity interaction was not statistically supported for any of the three behavioural outcomes. Bayes factors for the interaction were inconclusive.</p>
+      </div>
+      <figure class="plate">
+        <img src="assets/Figure_6_interaction_all_outcomes_web.png" width="1600" height="889" loading="lazy" alt="Three interaction plots, one per outcome, each with a line for the robot condition and a line for the human condition across the opaque and transparent boxes. For functional imitation the human line sits well above the robot line at both boxes. For poles and taps the lines are close together.">
+        <figcaption>Figure 6 from the manuscript: demonstrator by box opacity for each of the three outcomes.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="individual">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <div class="head"><h2>Do children's beliefs about non-human things influence their imitation?</h2></div>
+        <p>Children differ in how far they attribute human-like characteristics, such as thoughts and feelings, to non-human entities. Researchers call this tendency <strong>anthropomorphism</strong>.</p>
+        <p>Children answered a child-form anthropomorphism questionnaire themselves, by pointing and speaking, with the support of a visual response scale. They did this after completing both boxes.</p>
+        <p>In two sensitivity analyses, we added general anthropomorphism and anthropomorphism matched to the demonstrator the child observed. Neither changed the direction or statistical significance of any primary result.</p>
+        <p class="stat"><strong>For researchers.</strong> The anthropomorphism analyses were not part of the registered plan. They are reported as sensitivity and exploratory analyses in the analysis notebook.</p>
+      </div>
+      <figure class="plate">
+        <img src="assets/Figure_2_visual_response_tool_web.png" width="1600" height="676" loading="lazy" alt="The visual response tool. Part one shows a thumbs-up for yes and a thumbs-down for no. Part two shows three circles of increasing size for a little, a medium amount and a lot.">
+        <figcaption>Figure 2 from the manuscript: the visual response tool used with the anthropomorphism questionnaire.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="implications" class="band">
+  <div class="wrap">
+    <div class="narrow" style="padding:0">
+      <div class="head"><h2>What does this tell us about children's social learning?</h2></div>
+      <p>Our findings point to the value of asking which actions children imitate, as well as whether they imitate robots at all.</p>
+      <p>Children were willing to reproduce causally irrelevant actions demonstrated by a robot, yet were less likely to reproduce the robot's goal-directed actions than those demonstrated by a human.</p>
+      <p>This distinction raises questions about how children interpret the actions of artificial agents and how they decide which aspects of a demonstration to reproduce. Are children using the same learning processes when observing humans and robots? Do they interpret the intentions behind the actions differently? Are some forms of imitation more sensitive to the identity of a demonstrator than others?</p>
+      <p>These questions bear on our understanding of children's social and cultural learning, and on the design of robots intended to support it. Imitation is better studied as several behaviours, each of which may rest on different processes.</p>
+    </div>
+
+    <h3 style="margin-top:clamp(32px,5vw,56px)">What can we conclude?</h3>
+    <div class="three">
+      <div class="col supported">
+        <h4>Supported by our findings</h4>
+        <ul>
+          <li>Children were more likely to reproduce demonstrated functional actions after observing a human than after observing a robot.</li>
+          <li>Children reproduced causally irrelevant actions after observing both humans and robots.</li>
+        </ul>
+      </div>
+      <div class="col uncertain">
+        <h4>Remains uncertain</h4>
+        <ul>
+          <li>Whether children overimitate humans and robots to an equivalent extent.</li>
+          <li>Whether causal transparency moderates the effect of demonstrator type.</li>
+          <li>Whether the same cognitive and social processes underpin children's imitation of humans and robots.</li>
+        </ul>
+      </div>
+      <div class="col beyond">
+        <h4>Beyond the scope of this study</h4>
+        <ul>
+          <li>Whether children learn more effectively from humans than from robots in other contexts.</li>
+          <li>Whether these findings generalise to live interactions, other robots, different age groups or repeated learning experiences.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="small" style="margin-top:1.2rem">This study had a final analytic sample of 66 children. Its findings should be interpreted within the context of that sample, the experimental design and the measures used.</p>
+  </div>
+</section>
+
+<section id="open">
+  <div class="wrap narrow">
+    <div class="head"><h2>Explore, reproduce and build on our research</h2></div>
+    <p>Research is most valuable when others can examine it, evaluate it and build on it. We have made the de-identified research data, analysis code and computational documentation from the COHRM study publicly available.</p>
+    <p>These resources are intended for researchers who wish to reproduce our analyses, investigate new questions or develop related studies, and for teaching research methods and statistics.</p>
+    <p><strong>Explore the analyses.</strong> The rendered analysis notebook sets out the full analytical workflow: data preparation, statistical modelling, model diagnostics, sensitivity analyses, tables and figures. It opens in a browser and needs no statistical software. You can <a href="COHRM_analysis_notebook.html">open the notebook here</a>.</p>
+    <p><strong>Reproduce the analyses.</strong> The Zenodo record contains the data, code and documentation required for computational reproduction. No identifiable participant information is needed.</p>
+  </div>
+</section>
+
+<section id="reproduce" class="tint">
+  <div class="wrap">
+    <div class="head">
+      <h2>Reproducing the research</h2>
+      <p class="lede">Computational reproduction means re-running our analyses on our dataset. It is distinct from replication, which would repeat the experiment with a new sample of children.</p>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Download the research files</h3>
+        <p>Download every file from the archived Zenodo record into a single working directory.</p>
+        <p><a href="https://doi.org/10.5281/zenodo.24521539">Open the Zenodo record</a> and choose "Download all".</p>
+      </li>
+      <li>
+        <h3>Configure your computational environment</h3>
+        <p>Install R and the packages documented in <code>COHRM_computational_environment.md</code>. The original analyses used R 4.5.</p>
+        <p>Reproducing the Bayesian analyses also requires cmdstanr and CmdStan.</p>
+      </li>
+      <li>
+        <h3>Reproduce the analytical workflow</h3>
+        <p>Open R, set the working directory to that folder and run:</p>
+        <div class="code"><code id="cmd">rmarkdown::render("COHRM_analysis_notebook.Rmd")</code><button type="button" data-copy="cmd">Copy</button></div>
+        <p style="margin-top:0.8rem">This generates the analysis report and the manuscript tables and figures.</p>
+      </li>
+    </ol>
+    <details>
+      <summary>Full and partial reproduction, and what to expect</summary>
+      <ul>
+        <li><strong>Full reproduction</strong> requires the Bayesian dependencies. The first run fits thirteen Bayesian models and takes the longest.</li>
+        <li><strong>Partial reproduction</strong> without those dependencies runs every frequentist analysis and skips the Bayesian section.</li>
+        <li>The primary model tables match the manuscript. A confidence bound can differ in the second decimal place.</li>
+        <li>Bayes factors vary slightly each time they are estimated. No evidence category changes.</li>
+        <li>One sensitivity model (first-trial-only functional imitation) is sensitive to the order of rows in the public dataset. The README reports both sets of estimates.</li>
+        <li>Three parts require the original data, which are not public: inspection of the raw data, the recruited and excluded counts, and descriptives for demographic variables removed during de-identification. They are shown as code and not run.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="files">
+  <div class="wrap">
+    <div class="head">
+      <h2>Find a file</h2>
+      <p>Every document, dataset, figure and video from the study is here. Choose a picture to open it, or download a copy. The study materials, figures and tables are stored on this website. The data, code and videos are stored on Zenodo, a public research archive.</p>
+    </div>
+    <div class="find" hidden>
+      <div class="pills" role="group" aria-label="Show files by type"><button type="button" data-show="all" aria-pressed="true">All files</button><button type="button" data-show="materials" aria-pressed="false">Study materials</button><button type="button" data-show="videos" aria-pressed="false">Demonstration videos</button><button type="button" data-show="data" aria-pressed="false">Data</button><button type="button" data-show="analysis" aria-pressed="false">Analysis</button><button type="button" data-show="figures" aria-pressed="false">Figures</button><button type="button" data-show="tables" aria-pressed="false">Tables</button><button type="button" data-show="about" aria-pressed="false">About the dataset</button></div>
+      <label>Search the files <input type="search" id="q" placeholder="For example, consent" autocomplete="off"></label>
+      <p class="small" id="count" role="status"></p>
+    </div>
+    <div class="group" data-group="materials"><h3>Study materials</h3><ul class="files"><li class="file"><a class="thumb" href="materials/COHRM_materials_detailed_procedure.docx" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_detailed_procedure.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Word document, 67 KB</p><h4>Testing procedure</h4><p>The step-by-step instructions for each session with a child.</p><div class="act"><a class="dl" href="materials/COHRM_materials_detailed_procedure.docx" download aria-label="Download: Testing procedure">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_participant_information_sheet.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_participant_information_sheet.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 1 MB</p><h4>Session record sheet and questionnaire</h4><p>The sheet the experimenter completed for each child, with all 20 questions children were asked.</p><div class="act"><a class="go" href="materials/COHRM_materials_participant_information_sheet.pdf" target="_blank" rel="noopener" aria-label="Open: Session record sheet and questionnaire">Open</a><a class="dl" href="materials/COHRM_materials_participant_information_sheet.pdf" download aria-label="Download: Session record sheet and questionnaire">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_parent_letter_consent_demographics_print.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_parent_letter_consent_demographics_print.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 2 MB</p><h4>Parent letter, consent form and family questionnaire</h4><p>The printed pack for parents. The copy is blank.</p><div class="act"><a class="go" href="materials/COHRM_materials_parent_letter_consent_demographics_print.pdf" target="_blank" rel="noopener" aria-label="Open: Parent letter, consent form and family questionnaire">Open</a><a class="dl" href="materials/COHRM_materials_parent_letter_consent_demographics_print.pdf" download aria-label="Download: Parent letter, consent form and family questionnaire">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_gatekeeper_consent.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_gatekeeper_consent.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 795 KB</p><h4>Consent form for centres and schools</h4><p>The information sheet and consent form for the person in charge of each centre or school.</p><div class="act"><a class="go" href="materials/COHRM_materials_gatekeeper_consent.pdf" target="_blank" rel="noopener" aria-label="Open: Consent form for centres and schools">Open</a><a class="dl" href="materials/COHRM_materials_gatekeeper_consent.pdf" download aria-label="Download: Consent form for centres and schools">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_parent_recruitment_letter_qualtrics.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_parent_recruitment_letter_qualtrics.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 1 MB</p><h4>Parent recruitment letter for online consent</h4><p>The letter that invited parents to take part online.</p><div class="act"><a class="go" href="materials/COHRM_materials_parent_recruitment_letter_qualtrics.pdf" target="_blank" rel="noopener" aria-label="Open: Parent recruitment letter for online consent">Open</a><a class="dl" href="materials/COHRM_materials_parent_recruitment_letter_qualtrics.pdf" download aria-label="Download: Parent recruitment letter for online consent">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_childcare_recruitment_letter.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_childcare_recruitment_letter.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 2 MB</p><h4>Recruitment letter for childcare centres</h4><p>The letter that invited centres and schools to take part.</p><div class="act"><a class="go" href="materials/COHRM_materials_childcare_recruitment_letter.pdf" target="_blank" rel="noopener" aria-label="Open: Recruitment letter for childcare centres">Open</a><a class="dl" href="materials/COHRM_materials_childcare_recruitment_letter.pdf" download aria-label="Download: Recruitment letter for childcare centres">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_school_recruitment_flyer.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_school_recruitment_flyer.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 1 MB</p><h4>Recruitment flyer for primary schools</h4><p>The flyer that told parents at primary schools about the study.</p><div class="act"><a class="go" href="materials/COHRM_materials_school_recruitment_flyer.pdf" target="_blank" rel="noopener" aria-label="Open: Recruitment flyer for primary schools">Open</a><a class="dl" href="materials/COHRM_materials_school_recruitment_flyer.pdf" download aria-label="Download: Recruitment flyer for primary schools">Download</a></div></div></li><li class="file"><a class="thumb" href="materials/COHRM_materials_debrief_letter.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_materials_debrief_letter.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 6 MB</p><h4>Debrief letter for families</h4><p>The thank-you letter for families, with an activity to do at home.</p><div class="act"><a class="go" href="materials/COHRM_materials_debrief_letter.pdf" target="_blank" rel="noopener" aria-label="Open: Debrief letter for families">Open</a><a class="dl" href="materials/COHRM_materials_debrief_letter.pdf" download aria-label="Download: Debrief letter for families">Download</a></div></div></li></ul></div>
+    <div class="group" data-group="videos"><h3>Demonstration videos</h3><ul class="files"><li class="file"><a class="thumb" href="assets/videos/NAO_Opaque.mp4" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/NAO_Opaque.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Video, 33 MB</p><h4>Robot with the opaque box</h4><p>The robot opens the box children could not see inside.</p><div class="act"><a class="go" href="assets/videos/NAO_Opaque.mp4" target="_blank" rel="noopener" aria-label="Watch: Robot with the opaque box">Watch</a><a class="dl" href="https://zenodo.org/records/24573198/files/NAO_Opaque.mp4?download=1" aria-label="Download full size: Robot with the opaque box">Download full size</a></div></div></li><li class="file"><a class="thumb" href="assets/videos/NAO_Transparent.mp4" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/NAO_Transparent.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Video, 33 MB</p><h4>Robot with the transparent box</h4><p>The robot opens the box children could see inside.</p><div class="act"><a class="go" href="assets/videos/NAO_Transparent.mp4" target="_blank" rel="noopener" aria-label="Watch: Robot with the transparent box">Watch</a><a class="dl" href="https://zenodo.org/records/24573198/files/NAO_Transparent.mp4?download=1" aria-label="Download full size: Robot with the transparent box">Download full size</a></div></div></li><li class="file"><a class="thumb" href="assets/videos/Human_Opaque.mp4" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/Human_Opaque.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Video, 28 MB</p><h4>Person with the opaque box</h4><p>A person opens the box children could not see inside.</p><div class="act"><a class="go" href="assets/videos/Human_Opaque.mp4" target="_blank" rel="noopener" aria-label="Watch: Person with the opaque box">Watch</a><a class="dl" href="https://zenodo.org/records/24573198/files/Human_Opaque.mp4?download=1" aria-label="Download full size: Person with the opaque box">Download full size</a></div></div></li><li class="file"><a class="thumb" href="assets/videos/Human_Transparent.mp4" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/Human_Transparent.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Video, 27 MB</p><h4>Person with the transparent box</h4><p>A person opens the box children could see inside.</p><div class="act"><a class="go" href="assets/videos/Human_Transparent.mp4" target="_blank" rel="noopener" aria-label="Watch: Person with the transparent box">Watch</a><a class="dl" href="https://zenodo.org/records/24573198/files/Human_Transparent.mp4?download=1" aria-label="Download full size: Person with the transparent box">Download full size</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24573198/preview/COHRM_videos_cover_sheet.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/videos_cover.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 254 KB</p><h4>About the videos</h4><p>What the videos are, where they are from and how to cite them.</p><div class="act"><a class="go" href="https://zenodo.org/records/24573198/preview/COHRM_videos_cover_sheet.pdf" target="_blank" rel="noopener" aria-label="Open: About the videos">Open</a><a class="dl" href="https://zenodo.org/records/24573198/files/COHRM_videos_cover_sheet.pdf?download=1" aria-label="Download: About the videos">Download</a></div></div></li></ul></div>
+    <div class="group" data-group="data"><h3>Data</h3><ul class="files"><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_data_main_deidentified.csv" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="12" width="64" height="52" rx="5"/><path d="M8 27h64M8 40h64M8 53h64M30 12v52M51 12v52"/></svg></span></a><div class="fb"><p class="kind">Spreadsheet (CSV), 30 KB</p><h4>Main dataset</h4><p>One row for each of the 66 children, with their group, scores and questionnaire answers.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_data_main_deidentified.csv" target="_blank" rel="noopener" aria-label="Open: Main dataset">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_data_main_deidentified.csv?download=1" aria-label="Download: Main dataset">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_data_dictionary.csv" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="12" width="64" height="52" rx="5"/><path d="M8 27h64M8 40h64M8 53h64M30 12v52M51 12v52"/></svg></span></a><div class="fb"><p class="kind">Spreadsheet (CSV), 35 KB</p><h4>Data dictionary</h4><p>An explanation of every column in the datasets. Start here.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_data_dictionary.csv" target="_blank" rel="noopener" aria-label="Open: Data dictionary">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_data_dictionary.csv?download=1" aria-label="Download: Data dictionary">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_data_poles_long.csv" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="12" width="64" height="52" rx="5"/><path d="M8 27h64M8 40h64M8 53h64M30 12v52M51 12v52"/></svg></span></a><div class="fb"><p class="kind">Spreadsheet (CSV), 14 KB</p><h4>Pole scores</h4><p>Whether children copied the pole actions, with one row per box per child.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_data_poles_long.csv" target="_blank" rel="noopener" aria-label="Open: Pole scores">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_data_poles_long.csv?download=1" aria-label="Download: Pole scores">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_data_taps_long.csv" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="12" width="64" height="52" rx="5"/><path d="M8 27h64M8 40h64M8 53h64M30 12v52M51 12v52"/></svg></span></a><div class="fb"><p class="kind">Spreadsheet (CSV), 16 KB</p><h4>Tap counts</h4><p>How many times children tapped, with one row per box per child.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_data_taps_long.csv" target="_blank" rel="noopener" aria-label="Open: Tap counts">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_data_taps_long.csv?download=1" aria-label="Download: Tap counts">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_data_functional_long.csv" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="12" width="64" height="52" rx="5"/><path d="M8 27h64M8 40h64M8 53h64M30 12v52M51 12v52"/></svg></span></a><div class="fb"><p class="kind">Spreadsheet (CSV), 32 KB</p><h4>Functional imitation scores</h4><p>How closely children copied the useful actions, with one row per action per box per child.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_data_functional_long.csv" target="_blank" rel="noopener" aria-label="Open: Functional imitation scores">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_data_functional_long.csv?download=1" aria-label="Download: Functional imitation scores">Download</a></div></div></li></ul></div>
+    <div class="group" data-group="analysis"><h3>Analysis</h3><ul class="files"><li class="file"><a class="thumb" href="COHRM_analysis_notebook.html" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_analysis_notebook.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">Web page, 9 MB</p><h4>Analysis notebook</h4><p>Every step of the analysis, with all results, tables and figures. It opens as a web page.</p><div class="act"><a class="go" href="COHRM_analysis_notebook.html" target="_blank" rel="noopener" aria-label="Open: Analysis notebook">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_analysis_notebook.html?download=1" aria-label="Download: Analysis notebook">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/files/COHRM_analysis_notebook.Rmd?download=1" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 22 10 40l18 18M52 22l18 18-18 18M45 16 35 64"/></svg></span></a><div class="fb"><p class="kind">R Markdown, 351 KB</p><h4>Analysis code</h4><p>The R code that produces the analysis notebook.</p><div class="act"><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_analysis_notebook.Rmd?download=1" aria-label="Download: Analysis code">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/files/COHRM_power_analysis.R?download=1" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 22 10 40l18 18M52 22l18 18-18 18M45 16 35 64"/></svg></span></a><div class="fb"><p class="kind">R script, 6 KB</p><h4>Power analysis code</h4><p>The R code that estimated the statistical power of the study.</p><div class="act"><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_power_analysis.R?download=1" aria-label="Download: Power analysis code">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/files/COHRM_power_analysis_results.rds?download=1" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M12 12v54h58M24 66V44M38 66V30M52 66V38M66 66V22" /><path d="M16 12h0"/></svg></span></a><div class="fb"><p class="kind">R data file, 1 KB</p><h4>Power analysis results</h4><p>The saved results of the power analysis, for use in R.</p><div class="act"><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_power_analysis_results.rds?download=1" aria-label="Download: Power analysis results">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/files/COHRM_deidentification_script.R?download=1" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 22 10 40l18 18M52 22l18 18-18 18M45 16 35 64"/></svg></span></a><div class="fb"><p class="kind">R script, 6 KB</p><h4>De-identification code</h4><p>The R code that removed identifying information from the data.</p><div class="act"><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_deidentification_script.R?download=1" aria-label="Download: De-identification code">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_computational_environment.md" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14M28 36h26M28 46h26M28 56h16"/></svg></span></a><div class="fb"><p class="kind">Text, 3 KB</p><h4>Software and versions</h4><p>A list of the software used for the analyses.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_computational_environment.md" target="_blank" rel="noopener" aria-label="Open: Software and versions">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_computational_environment.md?download=1" aria-label="Download: Software and versions">Download</a></div></div></li></ul></div>
+    <div class="group" data-group="figures"><h3>Figures</h3><ul class="files"><li class="file"><a class="thumb" href="figures/COHRM_Figure_1_participant_flow.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_1_participant_flow.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 1: participant flow diagram</h4><p>This diagram shows how many children were recruited, excluded and included in the analyses.</p><div class="act"><a class="go" href="figures/COHRM_Figure_1_participant_flow.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 1: participant flow diagram">Open</a><a class="dl" href="figures/COHRM_Figure_1_participant_flow.pdf" download aria-label="PDF: Figure 1: participant flow diagram">PDF</a><a class="dl" href="figures/COHRM_Figure_1_participant_flow.png" download aria-label="Image: Figure 1: participant flow diagram">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_2_visual_response_tool.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_2_visual_response_tool.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 2: two-panel visual response tool</h4><p>Children used this picture scale to answer the anthropomorphism questions. Part 1 is yes or no. Part 2 asks how much, on a three-point scale.</p><div class="act"><a class="go" href="figures/COHRM_Figure_2_visual_response_tool.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 2: two-panel visual response tool">Open</a><a class="dl" href="figures/COHRM_Figure_2_visual_response_tool.pdf" download aria-label="PDF: Figure 2: two-panel visual response tool">PDF</a><a class="dl" href="figures/COHRM_Figure_2_visual_response_tool.png" download aria-label="Image: Figure 2: two-panel visual response tool">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_3_poles_distribution.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_3_poles_distribution.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 3: distribution of pole scores by condition and opacity</h4><p>This chart shows how many poles children tapped with the tool, for each demonstrator and box.</p><div class="act"><a class="go" href="figures/COHRM_Figure_3_poles_distribution.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 3: distribution of pole scores by condition and opacity">Open</a><a class="dl" href="figures/COHRM_Figure_3_poles_distribution.pdf" download aria-label="PDF: Figure 3: distribution of pole scores by condition and opacity">PDF</a><a class="dl" href="figures/COHRM_Figure_3_poles_distribution.png" download aria-label="Image: Figure 3: distribution of pole scores by condition and opacity">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_4_taps_distribution.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_4_taps_distribution.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 4: distribution of tap count by condition and opacity</h4><p>This chart shows how many times children tapped, for each demonstrator and box. Counts were capped at four. It shows the same scores as Figure 4 in the manuscript, drawn as bars. The manuscript shows them as boxes and points.</p><div class="act"><a class="go" href="figures/COHRM_Figure_4_taps_distribution.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 4: distribution of tap count by condition and opacity">Open</a><a class="dl" href="figures/COHRM_Figure_4_taps_distribution.pdf" download aria-label="PDF: Figure 4: distribution of tap count by condition and opacity">PDF</a><a class="dl" href="figures/COHRM_Figure_4_taps_distribution.png" download aria-label="Image: Figure 4: distribution of tap count by condition and opacity">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_5_functional_distribution.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_5_functional_distribution.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 5: distribution of functional imitation scores by condition and opacity</h4><p>This chart shows how closely children copied the actions that open the box and retrieve the toy, for each demonstrator and box.</p><div class="act"><a class="go" href="figures/COHRM_Figure_5_functional_distribution.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 5: distribution of functional imitation scores by condition and opacity">Open</a><a class="dl" href="figures/COHRM_Figure_5_functional_distribution.pdf" download aria-label="PDF: Figure 5: distribution of functional imitation scores by condition and opacity">PDF</a><a class="dl" href="figures/COHRM_Figure_5_functional_distribution.png" download aria-label="Image: Figure 5: distribution of functional imitation scores by condition and opacity">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_6_interaction_all_outcomes.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_6_interaction_all_outcomes.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 6: interaction between demonstrators and opacity on children's imitation</h4><p>These charts show whether the difference between the robot and human groups changed with the box, for each outcome.</p><div class="act"><a class="go" href="figures/COHRM_Figure_6_interaction_all_outcomes.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 6: interaction between demonstrators and opacity on children&#x27;s imitation">Open</a><a class="dl" href="figures/COHRM_Figure_6_interaction_all_outcomes.pdf" download aria-label="PDF: Figure 6: interaction between demonstrators and opacity on children&#x27;s imitation">PDF</a><a class="dl" href="figures/COHRM_Figure_6_interaction_all_outcomes.png" download aria-label="Image: Figure 6: interaction between demonstrators and opacity on children&#x27;s imitation">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_7_demonstrator_effect.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_7_demonstrator_effect.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 7: effect of demonstrator on children's imitation</h4><p>These charts compare children who watched the robot with children who watched the human, on each outcome.</p><div class="act"><a class="go" href="figures/COHRM_Figure_7_demonstrator_effect.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 7: effect of demonstrator on children&#x27;s imitation">Open</a><a class="dl" href="figures/COHRM_Figure_7_demonstrator_effect.pdf" download aria-label="PDF: Figure 7: effect of demonstrator on children&#x27;s imitation">PDF</a><a class="dl" href="figures/COHRM_Figure_7_demonstrator_effect.png" download aria-label="Image: Figure 7: effect of demonstrator on children&#x27;s imitation">Image</a></div></div></li><li class="file"><a class="thumb" href="figures/COHRM_Figure_8_opacity_effect.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Figure_8_opacity_effect.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF and image</p><h4>Figure 8: effect of box opacity on children's imitation</h4><p>These charts compare the opaque box with the transparent box, on each outcome.</p><div class="act"><a class="go" href="figures/COHRM_Figure_8_opacity_effect.pdf" target="_blank" rel="noopener" aria-label="Open: Figure 8: effect of box opacity on children&#x27;s imitation">Open</a><a class="dl" href="figures/COHRM_Figure_8_opacity_effect.pdf" download aria-label="PDF: Figure 8: effect of box opacity on children&#x27;s imitation">PDF</a><a class="dl" href="figures/COHRM_Figure_8_opacity_effect.png" download aria-label="Image: Figure 8: effect of box opacity on children&#x27;s imitation">Image</a></div></div></li></ul></div>
+    <div class="group" data-group="tables"><h3>Tables</h3><ul class="files"><li class="file"><a class="thumb" href="tables/COHRM_Table_1_demographics.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_1_demographics.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 319 KB</p><h4>Table 1: participant characteristics</h4><p>This table describes the children in each group.</p><div class="act"><a class="go" href="tables/COHRM_Table_1_demographics.pdf" target="_blank" rel="noopener" aria-label="Open: Table 1: participant characteristics">Open</a><a class="dl" href="tables/COHRM_Table_1_demographics.pdf" download aria-label="Download: Table 1: participant characteristics">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_2_descriptives.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_2_descriptives.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 344 KB</p><h4>Table 2: average scores</h4><p>This table gives the average scores on each outcome, for each demonstrator and box.</p><div class="act"><a class="go" href="tables/COHRM_Table_2_descriptives.pdf" target="_blank" rel="noopener" aria-label="Open: Table 2: average scores">Open</a><a class="dl" href="tables/COHRM_Table_2_descriptives.pdf" download aria-label="Download: Table 2: average scores">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_3_CLMM_main_effects.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_3_CLMM_main_effects.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 355 KB</p><h4>Table 3: main model results</h4><p>This table gives the results of the main statistical models for each outcome.</p><div class="act"><a class="go" href="tables/COHRM_Table_3_CLMM_main_effects.pdf" target="_blank" rel="noopener" aria-label="Open: Table 3: main model results">Open</a><a class="dl" href="tables/COHRM_Table_3_CLMM_main_effects.pdf" download aria-label="Download: Table 3: main model results">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_4_CLMM_interaction.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_4_CLMM_interaction.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 362 KB</p><h4>Table 4: interaction model results</h4><p>This table gives the results of the models that test whether the demonstrator effect changed with the box.</p><div class="act"><a class="go" href="tables/COHRM_Table_4_CLMM_interaction.pdf" target="_blank" rel="noopener" aria-label="Open: Table 4: interaction model results">Open</a><a class="dl" href="tables/COHRM_Table_4_CLMM_interaction.pdf" download aria-label="Download: Table 4: interaction model results">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_5_consolidated_LRT.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_5_consolidated_LRT.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 366 KB</p><h4>Table 5: hypothesis tests</h4><p>This table brings together the tests of every primary hypothesis.</p><div class="act"><a class="go" href="tables/COHRM_Table_5_consolidated_LRT.pdf" target="_blank" rel="noopener" aria-label="Open: Table 5: hypothesis tests">Open</a><a class="dl" href="tables/COHRM_Table_5_consolidated_LRT.pdf" download aria-label="Download: Table 5: hypothesis tests">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_6_followup_contrasts.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_6_followup_contrasts.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 339 KB</p><h4>Table 6: human and robot comparisons</h4><p>This table compares the human and robot groups on each outcome.</p><div class="act"><a class="go" href="tables/COHRM_Table_6_followup_contrasts.pdf" target="_blank" rel="noopener" aria-label="Open: Table 6: human and robot comparisons">Open</a><a class="dl" href="tables/COHRM_Table_6_followup_contrasts.pdf" download aria-label="Download: Table 6: human and robot comparisons">Download</a></div></div></li><li class="file"><a class="thumb" href="tables/COHRM_Table_7_Bayes_factors.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/COHRM_Table_7_Bayes_factors.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 333 KB</p><h4>Table 7: Bayes factors</h4><p>This table shows how strongly the data support each hypothesis, using Bayes factors. Bayes factors vary slightly each time they are estimated, so these can differ a little from the manuscript. No evidence category changes.</p><div class="act"><a class="go" href="tables/COHRM_Table_7_Bayes_factors.pdf" target="_blank" rel="noopener" aria-label="Open: Table 7: Bayes factors">Open</a><a class="dl" href="tables/COHRM_Table_7_Bayes_factors.pdf" download aria-label="Download: Table 7: Bayes factors">Download</a></div></div></li></ul></div>
+    <div class="group" data-group="about"><h3>About the dataset</h3><ul class="files"><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_file_guide.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="assets/library/file_guide.jpg" width="640" height="420" loading="lazy" alt=""></a><div class="fb"><p class="kind">PDF, 284 KB</p><h4>File guide</h4><p>What every file is, where it is from and how to cite it.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_file_guide.pdf" target="_blank" rel="noopener" aria-label="Open: File guide">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_file_guide.pdf?download=1" aria-label="Download: File guide">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/README.md" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14M28 36h26M28 46h26M28 56h16"/></svg></span></a><div class="fb"><p class="kind">Text, 9 KB</p><h4>Overview and instructions</h4><p>An overview of the dataset and how to re-run the analyses.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/README.md" target="_blank" rel="noopener" aria-label="Open: Overview and instructions">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/README.md?download=1" aria-label="Download: Overview and instructions">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/COHRM_ai_use_statement.md" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14M28 36h26M28 46h26M28 56h16"/></svg></span></a><div class="fb"><p class="kind">Text, 2 KB</p><h4>AI use statement</h4><p>How the authors used generative artificial intelligence (AI).</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/COHRM_ai_use_statement.md" target="_blank" rel="noopener" aria-label="Open: AI use statement">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/COHRM_ai_use_statement.md?download=1" aria-label="Download: AI use statement">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/LICENSE.md" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14M28 36h26M28 46h26M28 56h16"/></svg></span></a><div class="fb"><p class="kind">Text, 2 KB</p><h4>Licence</h4><p>The terms for reusing the code and the data.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/LICENSE.md" target="_blank" rel="noopener" aria-label="Open: Licence">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/LICENSE.md?download=1" aria-label="Download: Licence">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/files/CITATION.cff?download=1" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14"/><path d="M36 38h-8v10h8zm0 10c0 5-3 8-7 9M54 38h-8v10h8zm0 10c0 5-3 8-7 9"/></svg></span></a><div class="fb"><p class="kind">Citation file, 1 KB</p><h4>Citation file</h4><p>Citation details for reference software.</p><div class="act"><a class="dl" href="https://zenodo.org/records/24521539/files/CITATION.cff?download=1" aria-label="Download: Citation file">Download</a></div></div></li><li class="file"><a class="thumb" href="https://zenodo.org/records/24521539/preview/checksums.md" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="tile"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 8h32l14 14v50H18zM50 8v14h14M28 36h26M28 46h26M28 56h16"/></svg></span></a><div class="fb"><p class="kind">Text, 1 KB</p><h4>File check codes</h4><p>Codes for checking that files downloaded correctly.</p><div class="act"><a class="go" href="https://zenodo.org/records/24521539/preview/checksums.md" target="_blank" rel="noopener" aria-label="Open: File check codes">Open</a><a class="dl" href="https://zenodo.org/records/24521539/files/checksums.md?download=1" aria-label="Download: File check codes">Download</a></div></div></li></ul></div>
+    <p class="all">You can also open the full <a href="https://doi.org/10.5281/zenodo.24521539">dataset record</a> and the <a href="https://doi.org/10.5281/zenodo.24573198">video record</a> on Zenodo.</p>
+    <h3 style="margin-top:clamp(32px,5vw,56px)">Balancing open science with participant privacy</h3>
+    <p>We are committed to making our research as accessible as possible while respecting the privacy of the children, families and other individuals who contributed to it.</p>
+    <p>The public dataset has undergone a de-identification process, including the replacement of original participant identifiers with public research identifiers. The original research data are not publicly available because they contain detailed information that could increase the risk of identifying participants.</p>
+    <p>The de-identification procedure is documented in the Zenodo record so that readers can see how the public dataset was prepared.</p>
+  </div>
+</section>
+
+<section id="cite" class="band">
+  <div class="wrap">
+    <div class="head">
+      <h2>Using this research</h2>
+      <p>We welcome use of these resources for further scientific investigation, research methods education and the development of related research. If you use the COHRM dataset, analysis code or associated resources, please cite the record below.</p>
+    </div>
+    <div class="cite">
+      <p id="citation">Sommer, K., Nielsen, M., Poiner, S., &amp; Neumann, D. L. (2026). <i>Children's overimitation of human and robotic models (COHRM): Dataset</i> [Data set and code]. Zenodo. https://doi.org/10.5281/zenodo.24521539</p>
+      <button class="btn" type="button" data-copy="citation">Copy citation</button>
+    </div>
+    <p style="margin-top:1.2rem">If you use the study materials, figures or tables, please cite them as follows.</p>
+    <div class="cite">
+      <p id="citation2">Sommer, K., Nielsen, M., Poiner, S., &amp; Neumann, D. L. (2026). <i>Children's overimitation of human and robotic models (COHRM): Study materials, figures and tables</i>. https://drkristynsommer.github.io/COHRM/</p>
+      <button class="btn" type="button" data-copy="citation2">Copy citation</button>
+    </div>
+    <ul class="badges" aria-label="Licences and statements">
+      <li><b>Code</b> MIT licence</li>
+      <li><b>Data and documents</b> CC BY 4.0</li>
+      <li><b>Videos</b> CC BY-NC-ND 4.0</li>
+      <li><b>AI use statement</b> <a href="https://zenodo.org/records/24521539/preview/COHRM_ai_use_statement.md">open the statement</a></li>
+      <li><b>File guide</b> <a href="https://zenodo.org/records/24521539/preview/COHRM_file_guide.pdf">open the guide</a></li>
+    </ul>
+    <h3 style="margin-top:2rem">Help us improve this resource</h3>
+    <p>Transparent science benefits from scrutiny and constructive feedback. If you identify an error, have difficulty reproducing the analyses or have suggestions for the documentation, please <a href="https://github.com/drkristynsommer/COHRM/issues">open an issue on GitHub</a> or email <a href="mailto:k.sommer@griffith.edu.au">k.sommer@griffith.edu.au</a>.</p>
+  </div>
+</section>
+
+<section id="team">
+  <div class="wrap">
+    <div class="head"><h2>Research team</h2></div>
+    <dl class="team">
+      <dt>Kristyn Sommer</dt><dd>School of Applied Psychology, Griffith University</dd>
+      <dt>Mark Nielsen</dt><dd>School of Psychology, The University of Queensland</dd>
+      <dt>Sarah Poiner</dt><dd>School of Applied Psychology, Griffith University</dd>
+      <dt>David L. Neumann</dt><dd>School of Applied Psychology, Griffith University</dd>
+    </dl>
+    <p style="margin-top:1.4rem"><strong>Funding.</strong> This work was supported by a Jacobs Foundation Research Fellowship awarded to K. Sommer (Grant No. 2023-1510-00) and by a Griffith University Postdoctoral Research Fellowship.</p>
+    <p><strong>Ethics.</strong> All procedures were approved by the Griffith University Human Research Ethics Committee (Protocol No. GU 2022/163). Caregivers provided written informed consent and children provided verbal assent.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Children's Overimitation of Human and Robotic Models: The Role of Opacity and Individual Differences. Kristyn Sommer, Mark Nielsen, Sarah Poiner and David L. Neumann.</p>
+    <p>Page updated 17 December 2026.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll("button[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var label = b.textContent;
+      var text = document.getElementById(b.dataset.copy).innerText;
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1600); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done); }
+      else { var r = document.createRange(); r.selectNode(document.getElementById(b.dataset.copy)); var s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges(); done(); }
+    });
+  });
+  (function () {
+    var box = document.querySelector(".find"); box.hidden = false;
+    var show = "all", q = document.getElementById("q"), count = document.getElementById("count");
+    var pills = box.querySelectorAll("button"), groups = document.querySelectorAll(".group");
+    function update() {
+      var n = 0, s = q.value.trim().toLowerCase();
+      groups.forEach(function (g) {
+        var any = 0;
+        g.querySelectorAll(".file").forEach(function (f) {
+          var ok = (show === "all" || g.dataset.group === show) && (g.querySelector("h3").textContent + " " + f.querySelector(".fb").textContent).toLowerCase().indexOf(s) > -1;
+          f.hidden = !ok; f.style.display = ok ? "" : "none"; if (ok) { any++; n++; }
+        });
+        g.style.display = any ? "" : "none";
+      });
+      count.textContent = n ? "Showing " + n + (n === 1 ? " item." : " items.") : "No files match that search. Try another word.";
+    }
+    pills.forEach(function (b) { b.addEventListener("click", function () { show = b.dataset.show; pills.forEach(function (p) { p.setAttribute("aria-pressed", p === b); }); update(); }); });
+    q.addEventListener("input", update); update();
+  })();
+</script>
+</body>
+</html>
